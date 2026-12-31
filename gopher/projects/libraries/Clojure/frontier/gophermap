@@ -1,0 +1,56 @@
+Introduction
+------------------------------------------------------------
+
+Frontier is a Clojure library for tracking progress across
+threads. A frontier holds a non-negative integer that can
+only increase. One thread can wait for a target while
+another reports progress.
+
+
+Installation
+------------------------------------------------------------
+
+This library can be installed from Clojars [1].
+
+
+Usage
+------------------------------------------------------------
+
+Suppose a log consumer has processed all records up to
+offset 40. A reader needs to wait for offset 42.
+
+  (require '[frontier.core :as f]
+           '[frontier.atomic :refer [atomic-frontier]])
+
+  (def offset (atomic-frontier 40))
+  (def reader (future (f/await! offset 42 5000 :timeout)))
+
+The consumer processes a batch and advances directly to
+offset 45. Since the frontier has passed 42, the reader
+can continue. If the wait exceeds five seconds, await!
+returns :timeout instead.
+
+  (f/advance! offset 45)  ;; => 45
+  @reader                 ;; => 45
+
+Reporting an earlier offset leaves the frontier unchanged.
+Use step! to advance by one and current to read the offset.
+
+  (f/advance! offset 43)  ;; => 45
+  (f/step! offset)        ;; => 46
+  (f/current offset)      ;; => 46
+
+A timeout of zero checks the target without waiting.
+
+  (f/await! offset 50 0 :timeout)  ;; => :timeout
+
+
+References
+------------------------------------------------------------
+h[1]: Clojars	URL:https://clojars.org/de.dixieflatline/frontier	@hostname	@port
+
+
+Links
+------------------------------------------------------------
+9main.zip	/github$/frontier/archive/main	@hostname	@port
+hGitHub	URL:https://github.com/20centaurifux/frontier/	@hostname	@port
